@@ -1,0 +1,105 @@
+﻿<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Журнал | TelegramADS CRM</title>
+    <link rel="stylesheet" href="/static/panel.css?v=crm15">
+  </head>
+  <body>
+    <main class="crm-shell">
+      {% include "navigation.html" %}
+      <section class="crm-main">
+
+      <section class="page-header compact-header">
+        <div>
+          <p class="eyebrow">История Telegram</p>
+          <h1>Журнал публикаций</h1>
+          <p class="lead">Проверяйте опубликованные, ошибочные и удалённые сообщения. Время показано по часовому поясу: {{ timezone_label }}.</p>
+        </div>
+      </section>
+
+      <section class="panel-block">
+        <h2>Фильтры</h2>
+        <form class="panel-form filter-form" method="get" action="/publication-log">
+          <label>
+            Статус
+            <select name="status">
+              <option value="">Все статусы</option>
+              {% for status in statuses %}
+                <option value="{{ status }}" {% if selected_status == status %}selected{% endif %}>{{ {"published": "Опубликовано", "error": "Ошибка", "deleted": "Удалено"}.get(status, status) }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label>
+            Рекламодатель
+            <select name="advertiser_id">
+              <option value="">Все рекламодатели</option>
+              {% for advertiser in advertisers %}
+                <option value="{{ advertiser.id }}" {% if selected_advertiser_id == advertiser.id %}selected{% endif %}>{{ advertiser.name }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label>
+            Чат
+            <select name="chat_id">
+              <option value="">Все чаты</option>
+              {% for chat in chats %}
+                <option value="{{ chat.id }}" {% if selected_chat_id == chat.id %}selected{% endif %}>{{ chat.title }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label>
+            С даты
+            <input name="date_from" type="date" value="{{ selected_date_from }}">
+          </label>
+          <label>
+            По дату
+            <input name="date_to" type="date" value="{{ selected_date_to }}">
+          </label>
+          <button type="submit">Применить</button>
+          <a class="ghost-link" href="/publication-log">Сбросить</a>
+        </form>
+      </section>
+
+      <section class="panel-block">
+        <h2>Последние записи</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Когда</th>
+                <th>Объявление</th>
+                <th>Рекламодатель</th>
+                <th>Чат</th>
+                <th>Статус</th>
+                <th>Закрепление</th>
+                <th>Сообщение</th>
+                <th>Ошибка</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for log in logs %}
+                <tr>
+                  <td data-label="Когда">{{ format_panel_datetime(log.published_at) }}</td>
+                  <td data-label="Объявление"><span class="cell-preview">{{ log.ad.text }}</span></td>
+                  <td data-label="Рекламодатель">{{ log.advertiser.name }}</td>
+                  <td data-label="Чат">{{ log.chat.title }}</td>
+                  <td data-label="Статус">{{ {"published": "Опубл.", "error": "Ошибка", "deleted": "Удалено"}.get(log.status, log.status) }}</td>
+                  <td data-label="Закрепление">{{ {"pinned": "Да", "not_pinned": "Нет", "unpinned": "Откреплено"}.get(log.pin_status, log.pin_status) }}</td>
+                  <td data-label="Сообщение">{{ log.telegram_message_id or "-" }}</td>
+                  <td data-label="Ошибка">{{ log.error_message or "-" }}</td>
+                </tr>
+              {% else %}
+                <tr>
+                  <td colspan="8">Записи журнала не найдены.</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+      </section>
+    </main>
+  </body>
+</html>

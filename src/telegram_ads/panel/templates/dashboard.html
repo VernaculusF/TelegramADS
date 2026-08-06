@@ -1,0 +1,52 @@
+﻿<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Сводка | TelegramADS CRM</title>
+    <link rel="stylesheet" href="/static/panel.css?v=crm15">
+  </head>
+  <body>
+    <main class="crm-shell">
+      {% include "navigation.html" %}
+
+      <section class="crm-main">
+        <header class="page-header compact-header">
+          <div>
+            <p class="eyebrow">Рабочая панель</p>
+            <h1>Сводка проекта</h1>
+            <p class="lead">Короткое состояние системы и понятные следующие действия.</p>
+          </div>
+          <a class="primary-link" href="/ads">Создать объявление</a>
+        </header>
+
+        <section class="metric-grid" aria-label="Ключевые показатели">
+          <article class="metric-card"><span class="metric-label">Чаты</span><strong data-metric="active-chats">{{ summary.active_chats }}</strong></article>
+          <article class="metric-card"><span class="metric-label">Рекламодатели</span><strong data-metric="active-advertisers">{{ summary.active_advertisers }}</strong></article>
+          <article class="metric-card"><span class="metric-label">Объявления</span><strong data-metric="active-ads">{{ summary.active_ads }}</strong></article>
+          <article class="metric-card"><span class="metric-label">Опубликовано</span><strong data-metric="published">{{ summary.published_publications }}</strong></article>
+          <article class="metric-card"><span class="metric-label">Ошибки</span><strong data-metric="errors">{{ summary.error_publications }}</strong></article>
+          <article class="metric-card"><span class="metric-label">Удалено</span><strong data-metric="deleted">{{ summary.deleted_publications }}</strong></article>
+        </section>
+
+        <section class="summary-grid">
+          <article class="panel-block">
+            <div class="block-head">
+              <div>
+                <p class="eyebrow">Рабочий сценарий</p>
+                <h2>Как запустить рекламу</h2>
+              </div>
+            </div>
+            <ol class="summary-list">
+              <li><span class="step-badge">1</span><span><strong>Добавить чат</strong>Бот должен быть администратором канала или группы.</span></li>
+              <li><span class="step-badge">2</span><span><strong>Добавить рекламодателя</strong>Это клиент, к которому привязаны объявления и статистика.</span></li>
+              <li><span class="step-badge">3</span><span><strong>Создать объявление</strong>Текст, ссылки и медиа. Ссылку на карту вставляем прямо в текст рекламы.</span></li>
+              <li><span class="step-badge">4</span><span><strong>Поставить в расписание</strong>Без слота объявление не уйдёт в Telegram автоматически.</span></li>
+            </ol>
+          </article>
+
+        </section>
+      </section>
+    </main>
+  </body>
+</html>

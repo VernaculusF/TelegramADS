@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Расписание | TelegramADS CRM</title>
+    <link rel="stylesheet" href="/static/panel.css?v=crm19">
+  </head>
+  <body>
+    <main class="crm-shell">
+      {% include "navigation.html" %}
+      <section class="crm-main">
+        <section class="page-header compact-header schedule-page-header">
+          <div>
+            <p class="eyebrow">План публикаций</p>
+            <h1>Расписание</h1>
+            <p class="lead">Каждая карточка — отдельная серия публикаций: объявление, чат, день, время, повтор, крайний срок и закрепление.</p>
+            <p class="timezone-note">Время панели: {{ timezone_label }} ({{ timezone }})</p>
+          </div>
+          <div class="schedule-header-actions">
+            <details class="edit-details create-details auto-distribute-details">
+              <summary class="primary-link">Автораспределить</summary>
+              <form class="panel-form edit-form auto-distribute-form" method="post" action="/schedule/auto-distribute" data-auto-distribute-form>
+                <button class="modal-close" type="button" onclick="this.closest('details').removeAttribute('open')" aria-label="Закрыть">×</button>
+                <div class="full-field">
+                  <p class="eyebrow">Черновик плана</p>
+                  <h2>Равномерно расставить публикации</h2>
+                  <p class="lead">Панель распределит выбранные объявления по свободному времени недели. Закрепление автоматически не включается: при необходимости отметьте его у конкретной карточки после создания.</p>
+                </div>
+                <fieldset class="full-field auto-ad-picker">
+                  <legend>Объявления</legend>
+                  {% for ad in ads %}
+                    <label class="check-field">
+                      <input name="ad_ids" type="checkbox" value="{{ ad.id }}">
+                      {{ ad.title or ad.text }}
+                    </label>
+                  {% else %}
+                    <p class="muted-small">Сначала создайте хотя бы одно активное объявление.</p>
+                  {% endfor %}
+                </fieldset>
+                <fieldset class="full-field chat-picker">
+                  <legend>Чаты</legend>
+                  {% for chat in chats %}
+                    <label class="check-field">
+                      <input name="chat_ids" type="checkbox" value="{{ chat.id }}">
+                      {{ chat.title }}
+                    </label>
+                  {% endfor %}
+                  <p class="form-help">Отметьте конкретные чаты. Для каждого выбранного чата создадутся независимые слоты.</p>
+                </fieldset>
+                <label>
+                  Публикаций каждого объявления в неделю
+                  <input name="publications_per_ad" type="number" min="1" max="7" value="2" required>
+                </label>
+                <label>
+                  Не раньше
+                  <input name="start_time" type="time" value="10:00" required>
+                </label>
+                <label>
+                  Не позже
+                  <input name="end_time" type="time" value="20:00" required>
+                </label>
+                <label>
+                  Повтор
+                  <select name="recurrence_mode">
+                    <option value="weekly" selected>Каждую неделю</option>
+                    <option value="once">Только в выбранную неделю</option>
+                  </select>
+                </label>
+                <label>
+                  Публиковать до
+                  <input name="end_date" type="date">
+                  <p class="form-help">Необязательно. После этой даты серия автоматически прекратится.</p>
+                </label>
+                <input type="hidden" name="week_start" value="{{ calendar_week_start }}">
+                <input type="hidden" name="return_week" value="{{ calendar_week_start }}">
+                <output class="full-field schedule-preview" data-auto-distribute-preview>Выберите объявления для предварительного расчёта.</output>
+                <div class="full-field modal-actions">
+                  <button type="submit">Расставить в календаре</button>
+                  <button class="ghost-button" type="button" onclick="this.closest('details').removeAttribute('open')">Отмена</button>
+                </div>
+              </form>
+            </details>
+            <details class="help-popover">
+              <summary class="ghost-link">Помощь</summary>
+              <div class="help-card">
+                <h2>Как работает расписание</h2>
+                <p><strong>Объявление</strong> хранит только текст и файлы. Само по себе оно не публикуется.</p>
+                <p><strong>Карточка календаря</strong> задаёт конкретный чат, время и способ повтора. Нажмите `+` в нужном дне, чтобы создать её.</p>
+                <p><strong>Каждую неделю</strong> означает, что одна карточка будет выполняться в этот день и время еженедельно.</p>
+                <p><strong>Публиковать до</strong> останавливает повтор после выбранной даты. Пустое поле означает работу без ограничения срока.</p>
+                <p><strong>Закрепить публикацию</strong> закрепляет сообщение, созданное именно этой карточкой. Старые закрепы бот автоматически не снимает.</p>
+                <p><strong>Автораспределить</strong> создаёт обычные карточки без закрепления. Их можно проверить и отредактировать до публикации.</p>
+              </div>
+            </details>
+          </div>
+        </section>
+
+        <section class="panel-block schedule-calendar-block">
+          <div class="calendar-toolbar">
+            <a class="calendar-nav-button" href="/schedule?week={{ calendar_previous_week }}" aria-label="Предыдущая неделя">←</a>
+            <div class="calendar-title">
+              <p class="eyebrow">Выбранная неделя</p>
+              <h2>{{ calendar_week_title }}</h2>
+              <span>{{ calendar_slot_count }} запланированных публикаций</span>
+            </div>
+            <div class="calendar-nav-actions">
+              <a class="ghost-link" href="/schedule?week={{ calendar_current_week }}">Текущая неделя</a>
+              <a class="calendar-nav-button" href="/schedule?week={{ calendar_next_week }}" aria-label="Следующая неделя">→</a>
+            </div>
+          </div>
+
+          <div class="schedule-legend" aria-label="Статусы расписания">
+            <span><i class="legend-dot status-scheduled"></i> Активен</span>
+            <span><i class="legend-dot status-paused"></i> Пауза</span>
+            <span><i class="legend-dot status-error"></i> Ошибка</span>
+            <span><i class="pin-dot"></i> Закрепляется</span>
+          </div>
+
+          <div class="weekly-calendar">
+            {% for day in calendar_days %}
+              <section class="calendar-day {% if day.is_today %}is-today{% endif %}">
+                <header class="calendar-day-header">
+                  <div class="calendar-day-title">
+                    <span>{{ day.weekday }}</span>
+                    <strong>{{ day.date_label }}</strong>
+                  </div>
+                  {% if day.can_add %}
+                    <details class="edit-details calendar-day-add">
+                      <summary class="calendar-add-button" aria-label="Добавить публикацию на {{ day.weekday }}">+</summary>
+                      <form class="panel-form edit-form schedule-edit-form" method="post" action="/schedule">
+                        <button class="modal-close" type="button" onclick="this.closest('details').removeAttribute('open')" aria-label="Закрыть">×</button>
+                        <div class="full-field">
+                          <p class="eyebrow">{{ day.weekday }}, {{ day.date_label }}</p>
+                          <h2>Добавить публикацию</h2>
+                          <p class="lead">Выберите готовое объявление, чат и время. Закрепление относится только к этой серии.</p>
+                        </div>
+                        <label>
+                          Объявление
+                          <select name="ad_id" required>
+                            {% for ad in ads %}<option value="{{ ad.id }}">{{ ad.title or ad.text }}</option>{% endfor %}
+                          </select>
+                        </label>
+                        <fieldset class="full-field chat-picker">
+                          <legend>Чаты</legend>
+                          {% for chat in chats %}
+                            <label class="check-field">
+                              <input name="chat_ids" type="checkbox" value="{{ chat.id }}">
+                              {{ chat.title }}
+                            </label>
+                          {% endfor %}
+                          <p class="form-help">Отметьте конкретные чаты для этой публикации.</p>
+                        </fieldset>
+                        <input name="schedule_date" type="hidden" value="{{ day.date_input }}">
+                        <label>
+                          Время
+                          <input name="schedule_time" type="time" value="12:00" required>
+                        </label>
+                        <label>
+                          Повтор
+                          <select name="recurrence_mode">
+                            <option value="weekly" selected>Каждую неделю</option>
+                            <option value="once">Один раз</option>
+                          </select>
+                        </label>
+                        <label>
+                          Публиковать до
+                          <input name="end_date" type="date">
+                          <p class="form-help">Оставьте пустым, если срока окончания нет.</p>
+                        </label>
+                        <label class="check-field pin-schedule-field">
+                          <input name="pin_enabled" type="checkbox" value="true">
+                          Закрепить сообщение после публикации
+                          <p class="form-help">Закрепление выполняется без уведомления участников чата.</p>
+                        </label>
+                        <input type="hidden" name="return_week" value="{{ calendar_week_start }}">
+                        <div class="full-field modal-actions">
+                          <button type="submit">Добавить в календарь</button>
+                          <button class="ghost-button" type="button" onclick="this.closest('details').removeAttribute('open')">Отмена</button>
+                        </div>
+                      </form>
+                    </details>
+                  {% endif %}
+                </header>
+                {% if day.pin_count %}<p class="calendar-day-pin-count">Закреплений: {{ day.pin_count }}</p>{% endif %}
+                <div class="calendar-day-slots">
+                  {% for item in day["items"] %}
+                    {% set entry = item.entry %}
+                    <article class="calendar-slot calendar-slot-{{ entry.status }}">
+                      <div class="calendar-slot-topline">
+                        <time datetime="{{ item.occurrence_at.isoformat() }}">{{ item.time_label }}</time>
+                        <details class="row-menu">
+                          <summary aria-label="Действия с публикацией">⋯</summary>
+                          <div class="row-menu-panel">
+                            <details class="edit-details menu-details">
+                              <summary>Выполнение плана</summary>
+                              <div class="panel-form edit-form plan-execution-panel" data-plan-execution-panel="true">
+                                <button class="modal-close" type="button" onclick="this.closest('details').removeAttribute('open')" aria-label="Закрыть">×</button>
+                                <div class="full-field">
+                                  <p class="eyebrow">Выполнение публикации</p>
+                                  <h2>{{ entry.ad.title or entry.ad.text }}</h2>
+                                  <p class="lead">Чат: {{ entry.chat.title }}. Следующий запуск серии: {{ format_panel_datetime(entry.scheduled_at) }}.</p>
+                                </div>
+                                <div class="plan-execution-summary">
+                                  <span><strong>Статус:</strong> {{ {"scheduled": "Активен", "paused": "Пауза", "error": "Ошибка"}.get(entry.status, entry.status) }}</span>
+                                  <span><strong>Повтор:</strong> {{ item.recurrence_label }}</span>
+                                  <span><strong>Публиковать до:</strong> {{ item.ends_label }}</span>
+                                  <span><strong>Закрепление:</strong> {{ "Включено" if entry.pin_enabled else "Выключено" }}</span>
+                                  {% if entry.last_error %}<span><strong>Последняя ошибка:</strong> {{ entry.last_error }}</span>{% endif %}
+                                </div>
+                                <div class="full-field">
+                                  <h3>Последние попытки</h3>
+                                  {% if entry.execution_logs %}
+                                    <div class="execution-log-list">
+                                      {% for log in entry.execution_logs %}
+                                        <article class="execution-log-item status-border-{{ log.status }}">
+                                          <strong>{{ {"published": "Опубликовано", "error": "Ошибка", "deleted": "Удалено"}.get(log.status, log.status) }}</strong>
+                                          <span>{{ format_panel_datetime(log.published_at) }}</span>
+                                          {% if log.telegram_message_id %}<span>ID сообщения: {{ log.telegram_message_id }}</span>{% endif %}
+                                          {% if log.pin_status %}<span>Закрепление: {{ log.pin_status }}</span>{% endif %}
+                                          {% if log.error_message %}<span class="danger-text">{{ log.error_message }}</span>{% endif %}
+                                        </article>
+                                      {% endfor %}
+                                    </div>
+                                  {% else %}
+                                    <p class="muted-small">По этой публикации ещё нет записей.</p>
+                                  {% endif %}
+                                </div>
+                              </div>
+                            </details>
+                            <form method="post" action="/schedule/{{ entry.id }}/status">
+                              <input type="hidden" name="confirm" value="yes">
+                              <input type="hidden" name="return_week" value="{{ calendar_week_start }}">
+                              <input type="hidden" name="status" value="{{ 'paused' if entry.status == 'scheduled' else 'scheduled' }}">
+                              <button class="menu-action" type="submit">{{ "Поставить на паузу" if entry.status == "scheduled" else "Активировать" }}</button>
+                            </form>
+                            <details class="edit-details menu-details">
+                              <summary>Изменить</summary>
+                              <form class="panel-form edit-form schedule-edit-form" method="post" action="/schedule/{{ entry.id }}/update">
+                                <button class="modal-close" type="button" onclick="this.closest('details').removeAttribute('open')" aria-label="Закрыть">×</button>
+                                <input type="hidden" name="confirm" value="yes">
+                                <input type="hidden" name="return_week" value="{{ calendar_week_start }}">
+                                <div class="full-field">
+                                  <p class="eyebrow">Настройка серии</p>
+                                  <h2>{{ entry.ad.title or entry.ad.text }}</h2>
+                                  <p class="lead">Изменение дня или времени переносит всю эту серию будущих публикаций.</p>
+                                </div>
+                                <label>
+                                  Объявление
+                                  <select name="ad_id" required>
+                                    {% for ad in ads %}<option value="{{ ad.id }}" {% if ad.id == entry.ad_id %}selected{% endif %}>{{ ad.title or ad.text }}</option>{% endfor %}
+                                  </select>
+                                </label>
+                                <label>
+                                  Чат
+                                  <select name="chat_id" required>
+                                    {% for chat in chats %}<option value="{{ chat.id }}" {% if chat.id == entry.chat_id %}selected{% endif %}>{{ chat.title }}</option>{% endfor %}
+                                  </select>
+                                </label>
+                                <label>
+                                  Дата и время
+                                  <input name="scheduled_at" type="datetime-local" value="{{ item.datetime_input }}" required>
+                                </label>
+                                <label>
+                                  Повтор
+                                  <select name="recurrence_mode">
+                                    <option value="weekly" {% if entry.recurrence_rule %}selected{% endif %}>Каждую неделю</option>
+                                    <option value="once" {% if not entry.recurrence_rule %}selected{% endif %}>Один раз</option>
+                                  </select>
+                                </label>
+                                <label>
+                                  Публиковать до
+                                  <input name="end_date" type="date" value="{{ format_panel_end_date_input(entry.ends_at) }}">
+                                </label>
+                                <label>
+                                  Статус
+                                  <select name="status">
+                                    <option value="scheduled" {% if entry.status == "scheduled" %}selected{% endif %}>Активен</option>
+                                    <option value="paused" {% if entry.status == "paused" %}selected{% endif %}>Пауза</option>
+                                  </select>
+                                </label>
+                                <label class="check-field pin-schedule-field full-field">
+                                  <input name="pin_enabled" type="checkbox" value="true" {% if entry.pin_enabled %}checked{% endif %}>
+                                  Закреплять сообщения этой серии
+                                  <p class="form-help">Закрепление выполняется без уведомления участников чата.</p>
+                                </label>
+                                <div class="full-field modal-actions">
+                                  <button type="submit">Сохранить изменения</button>
+                                  <button class="ghost-button" type="button" onclick="this.closest('details').removeAttribute('open')">Отмена</button>
+                                </div>
+                              </form>
+                            </details>
+                            <details class="edit-details menu-details danger-details">
+                              <summary>Удалить</summary>
+                              <form class="panel-form edit-form" method="post" action="/schedule/{{ entry.id }}/delete">
+                                <button class="modal-close" type="button" onclick="this.closest('details').removeAttribute('open')" aria-label="Закрыть">×</button>
+                                <input type="hidden" name="confirm" value="yes">
+                                <input type="hidden" name="return_week" value="{{ calendar_week_start }}">
+                                <p class="full-field muted-small">Будущие публикации этой серии прекратятся. Объявление и уже отправленные сообщения останутся.</p>
+                                <div class="full-field modal-actions">
+                                  <button class="danger-action-button" type="submit">Удалить публикацию</button>
+                                  <button class="ghost-button" type="button" onclick="this.closest('details').removeAttribute('open')">Отмена</button>
+                                </div>
+                              </form>
+                            </details>
+                          </div>
+                        </details>
+                      </div>
+                      <h3 title="{{ entry.ad.title or entry.ad.text }}">{{ entry.ad.title or entry.ad.text }}</h3>
+                      <p class="calendar-slot-chat">{{ entry.chat.title }}</p>
+                      <p class="calendar-slot-recurrence">{{ item.recurrence_label }} · до {{ item.ends_label }}</p>
+                      <div class="calendar-slot-meta">
+                        <span class="status-pill status-{{ entry.status }}">{{ {"scheduled": "Активен", "paused": "Пауза", "error": "Ошибка"}.get(entry.status, entry.status) }}</span>
+                        {% if entry.pin_enabled %}<span class="slot-pin-label">Закреп</span>{% endif %}
+                      </div>
+                    </article>
+                  {% else %}
+                    <div class="calendar-empty-slot">Нет публикаций</div>
+                  {% endfor %}
+                </div>
+              </section>
+            {% endfor %}
+          </div>
+        </section>
+      </section>
+    </main>
+    <script>
+      (() => {
+        document.querySelectorAll("[data-auto-distribute-form]").forEach((form) => {
+          const preview = form.querySelector("[data-auto-distribute-preview]");
+          const renderPreview = () => {
+            const selected = form.querySelectorAll('input[name="ad_ids"]:checked').length;
+            const frequency = Math.max(1, Number.parseInt(form.elements.publications_per_ad.value || "1", 10));
+            if (!selected) {
+              preview.textContent = "Выберите объявления для предварительного расчёта.";
+              return;
+            }
+            const count = selected * frequency;
+            preview.textContent = `Будет создано ${count} карточек: по ${frequency} для каждого объявления. Закрепление выключено.`;
+          };
+          form.addEventListener("input", renderPreview);
+          renderPreview();
+        });
+      })();
+    </script>
+  </body>
+</html>

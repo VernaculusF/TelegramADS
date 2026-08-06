@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Объявления | TelegramADS CRM</title>
+    <link rel="stylesheet" href="/static/panel.css?v=crm20">
+  </head>
+  <body>
+    <main class="crm-shell">
+      {% include "navigation.html" %}
+      <section class="crm-main">
+        <section class="page-header compact-header">
+          <div>
+            <p class="eyebrow">Рекламные материалы</p>
+            <h1>Объявления</h1>
+            <p class="lead">Здесь хранится содержимое рекламных постов. Чат, время, повтор, срок размещения и закрепление настраиваются отдельно в календаре.</p>
+          </div>
+        </section>
+
+        <section class="panel-block">
+          <div class="block-head">
+            <div>
+              <p class="eyebrow">Материалы</p>
+              <h2>Настроенные объявления</h2>
+            </div>
+            <div class="filter-actions">
+              <a class="ghost-link" href="/ads">Сбросить</a>
+              <details class="edit-details create-details">
+                <summary class="primary-link">Создать объявление</summary>
+                <form class="panel-form edit-form ad-form" method="post" action="/ads" enctype="multipart/form-data" accept-charset="UTF-8">
+                  <button class="modal-close" type="button" onclick="this.closest('details').removeAttribute('open')" aria-label="Закрыть">×</button>
+                  <div class="full-field">
+                    <p class="eyebrow">Новое объявление</p>
+                    <h2>Материал объявления</h2>
+                    <p class="lead">Сохраните готовый текст и вложения. После сохранения добавьте публикацию нужного объявления через `+` в разделе «Расписание».</p>
+                  </div>
+                  <label>
+                    Рекламодатель
+                    <select name="advertiser_id" required>
+                      {% for advertiser in advertisers %}
+                        <option value="{{ advertiser.id }}">{{ advertiser.name }}</option>
+                      {% endfor %}
+                    </select>
+                    <p class="form-help">Клиент, к которому относятся статистика и массовое удаление рекламы.</p>
+                  </label>
+                  <label class="title-field">
+                    Название в CRM
+                    <input name="title" placeholder="Например: Example Advertiser, летняя площадка">
+                    <p class="form-help">Внутреннее имя для списка и календаря. В Telegram не отправляется.</p>
+                  </label>
+                  <fieldset class="full-field chat-picker">
+                    <legend>Чаты для расписания</legend>
+                    {% for chat in chats %}
+                      <label class="check-field">
+                        <input name="chat_ids" type="checkbox" value="{{ chat.id }}">
+                        {{ chat.title }}
+                      </label>
+                    {% else %}
+                      <p class="muted-small">Сначала подключите хотя бы один активный чат.</p>
+                    {% endfor %}
+                    <p class="form-help">Отметьте только нужные чаты. Дату и время публикации задайте в разделе «Расписание».</p>
+                  </fieldset>
+                  <input name="media_type" type="hidden" value="auto">
+                  <section class="full-field attachment-card">
+                    <div>
+                      <p class="eyebrow">Вложения</p>
+                      <h2>Фото, видео, документ или аудио</h2>
+                      <p class="lead">Оставьте поля пустыми для текстового поста. Можно загрузить один файл или сразу несколько фото и видео.</p>
+                    </div>
+                    <label>
+                      Загрузить файлы
+                      <input name="media_upload" type="file" multiple>
+                      <p class="form-help">Несколько фото или видео будут отправлены альбомом. Поддерживаются изображения, видео, документы и аудио.</p>
+                    </label>
+                    <div class="media-order-control" data-media-order>
+                      <strong>Порядок фото и видео</strong>
+                      <p class="form-help">После выбора файлов расставьте их стрелками. Telegram получит вложения именно в этом порядке.</p>
+                      <ol class="media-order-list" data-media-order-list aria-live="polite"></ol>
+                    </div>
+                    <label>
+                      Или вставить ссылку / Telegram file_id
+                      <input name="media_path" placeholder="https://example.com/video.mp4 или file_id">
+                      <p class="form-help">Тип ссылки определяется автоматически по расширению файла.</p>
+                    </label>
+                  </section>
+                  <section class="full-field text-editor" data-text-editor>
+                    <label>
+                      Текст объявления
+                      <textarea name="text" required rows="12" placeholder="Вставьте готовый рекламный текст со ссылками, телефонами и адресом" data-emoji-source="text"></textarea>
+                    </label>
+                    <div class="text-toolbar" role="toolbar" aria-label="Оформление текста объявления">
+                      <button type="button" data-text-format="bold" title="Жирный">Ж</button>
+                      <button type="button" data-text-format="italic" title="Курсив">К</button>
+                      <button type="button" data-text-format="underline" title="Подчёркнутый">Ч</button>
+                      <button type="button" data-text-format="strike" title="Зачёркнутый">З</button>
+                      <button type="button" data-text-format="code" title="Моноширинный текст">&lt;/&gt;</button>
+                      <button type="button" data-text-format="link" title="Активная ссылка">Ссылка</button>
+                    </div>
+                    <p class="form-help">Выделите фрагмент и нажмите кнопку. Оформление из Telegram не всегда передаётся через буфер, поэтому после вставки примените нужный стиль здесь. Ссылка добавляется как активная Telegram-ссылка.</p>
+                    <output class="telegram-preview" data-emoji-preview="text">Telegram-preview появится после ввода текста.</output>
+                  </section>
+                  <div class="full-field modal-actions">
+                    <button type="submit">Сохранить объявление</button>
+                    <button class="ghost-button" type="button" onclick="this.closest('details').removeAttribute('open')">Отмена</button>
+                  </div>
+                </form>
+              </details>
+            </div>
+          </div>
+
+          <form class="panel-form filter-form autosubmit-form" method="get" action="/ads" data-autosubmit>
+            <label>
+              Поиск
+              <input name="q" value="{{ search_query }}" placeholder="Название или текст объявления">
+            </label>
+            <label>
+              Рекламодатель
+              <select name="advertiser_id">
+                <option value="">Все рекламодатели</option>
+                {% for advertiser in all_advertisers %}
+                  <option value="{{ advertiser.id }}" {% if selected_advertiser_id == advertiser.id %}selected{% endif %}>{{ advertiser.name }}</option>
+                {% endfor %}
+              </select>
+            </label>
+            <label>
+              Статус
+              <select name="status">
+                <option value="">Все статусы</option>
+                <option value="active" {% if selected_status == "active" %}selected{% endif %}>Активные</option>
+                <option value="inactive" {% if selected_status == "inactive" %}selected{% endif %}>Выключенные</option>
+                <option value="archived" {% if selected_status == "archived" %}selected{% endif %}>Архив</option>
+              </select>
+            </label>
+          </form>
+
+          <div class="table-wrap">
+            <table class="data-table ads-table">
+              <thead>
+                <tr>
+                  <th>№</th>
+                  <th>Материал</th>
+                  <th>Рекламодатель</th>
+                  <th>Вложение</th>
+                  <th>Расписание</th>
+                  <th>Статус</th>
+                  <th>Действия</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for ad in ads %}
+                  <tr>
+                    <td data-label="№">{{ loop.index }}</td>
+                    <td data-label="Материал"><span class="cell-preview">{{ ad.title or ad.text }}</span></td>
+                    <td data-label="Рекламодатель">{{ ad.advertiser.name }}</td>
+                    <td data-label="Вложение">
+                      {{ {"text": "Нет", "photo": "Фото", "video": "Видео", "document": "Документ", "audio": "Аудио", "album": "Альбом"}.get(ad.media_type, ad.media_type) }}
+                    </td>
+                    <td data-label="Расписание"><a class="table-text-link" href="/schedule">Открыть календарь</a></td>
+                    <td data-label="Статус"><span class="status-pill {{ 'status-paused' if not ad.is_active else 'status-scheduled' }}">{{ "Архив" if ad.is_archived else ("Активно" if ad.is_active else "Выключено") }}</span></td>
+                    <td data-label="Действия" class="actions-cell">
+                      <details class="row-menu">
+                        <summary aria-label="Действия объявления">⋯</summary>
+                        <div class="row-menu-panel">
+                          <form method="post" action="/ads/{{ ad.id }}/toggle">
+                            <input type="hidden" name="is_active" value="{{ 'false' if ad.is_active else 'true' }}">
+                            <input type="hidden" name="confirm" value="yes">
+                            <button class="menu-action" type="submit">{{ "Пауза" if ad.is_active else "Включить" }}</button>
+                          </form>
+                          <form method="post" action="/ads/{{ ad.id }}/duplicate">
+                            <input type="hidden" name="confirm" value="yes">
+                            <button class="menu-action" type="submit">Создать копию</button>
+                          </form>
+                          <details class="edit-details menu-details">
+                            <summary>Редактировать</summary>
+                            <form class="panel-form edit-form ad-form" method="post" action="/ads/{{ ad.id }}/update" enctype="multipart/form-data" accept-charset="UTF-8">
+                              <button class="modal-close" type="button" onclick="this.closest('details').removeAttribute('open')" aria-label="Закрыть">×</button>
+                              <input type="hidden" name="confirm" value="yes">
+                              <div class="full-field">
+                                <p class="eyebrow">Редактирование объявления</p>
+                                <h2>Материал объявления</h2>
+                                <p class="lead">Изменение текста или вложений применяется ко всем будущим публикациям этого материала. Параметры календаря не меняются.</p>
+                              </div>
+                              <fieldset class="full-field chat-picker">
+                                <legend>Чаты для расписания</legend>
+                                {% for chat in chats %}
+                                  <label class="check-field">
+                                    <input name="chat_ids" type="checkbox" value="{{ chat.id }}" {% if chat in ad.chats %}checked{% endif %}>
+                                    {{ chat.title }}
+                                  </label>
+                                {% endfor %}
+                                <p class="form-help">Отметьте нужные чаты. Выбор сохраняется у материала как подсказка для расписания.</p>
+                              </fieldset>
+                              <input name="media_type" type="hidden" value="auto">
+                              <label>
+                                Рекламодатель
+                                <select name="advertiser_id" required>
+                                  {% for advertiser in advertisers %}
+                                    <option value="{{ advertiser.id }}" {% if advertiser.id == ad.advertiser_id %}selected{% endif %}>{{ advertiser.name }}</option>
+                                  {% endfor %}
+                                </select>
+                              </label>
+                              <label>
+                                Название в CRM
+                                <input name="title" value="{{ ad.title or '' }}">
+                              </label>
+                              <section class="full-field attachment-card">
+                                <div>
+                                  <p class="eyebrow">Вложения</p>
+                                  <h2>Изменить файлы</h2>
+                                  <p class="lead">Чтобы сохранить текущие вложения, оставьте оба поля пустыми.</p>
+                                </div>
+                                <label>
+                                  Загрузить новые файлы
+                                  <input name="media_upload" type="file" multiple>
+                                  <p class="form-help">Чтобы изменить порядок уже сохранённых файлов, загрузите их заново и расставьте ниже.</p>
+                                </label>
+                                <div class="media-order-control" data-media-order>
+                                  <strong>Порядок новых файлов</strong>
+                                  <p class="form-help">После выбора файлов расставьте их стрелками. Новый набор заменит текущие вложения.</p>
+                                  <ol class="media-order-list" data-media-order-list aria-live="polite"></ol>
+                                </div>
+                                <label>
+                                  Или новая ссылка / Telegram file_id
+                                  <input name="media_path" placeholder="Оставьте пустым, чтобы не менять">
+                                </label>
+                              </section>
+                              <section class="full-field text-editor" data-text-editor>
+                                <label>
+                                  Текст объявления
+                                  <textarea name="text" required rows="12" data-emoji-source="edit-{{ ad.id }}">{{ ad.text }}</textarea>
+                                </label>
+                                <div class="text-toolbar" role="toolbar" aria-label="Оформление текста объявления">
+                                  <button type="button" data-text-format="bold" title="Жирный">Ж</button>
+                                  <button type="button" data-text-format="italic" title="Курсив">К</button>
+                                  <button type="button" data-text-format="underline" title="Подчёркнутый">Ч</button>
+                                  <button type="button" data-text-format="strike" title="Зачёркнутый">З</button>
+                                  <button type="button" data-text-format="code" title="Моноширинный текст">&lt;/&gt;</button>
+                                  <button type="button" data-text-format="link" title="Активная ссылка">Ссылка</button>
+                                </div>
+                                <p class="form-help">Выделите фрагмент и нажмите кнопку. Оформление сохраняется для всех будущих публикаций объявления.</p>
+                                <output class="telegram-preview" data-emoji-preview="edit-{{ ad.id }}">Telegram-preview появится после ввода текста.</output>
+                              </section>
+                              <div class="full-field modal-actions">
+                                <button type="submit">Сохранить объявление</button>
+                                <button class="ghost-button" type="button" onclick="this.closest('details').removeAttribute('open')">Отмена</button>
+                              </div>
+                            </form>
+                          </details>
+                          <form method="post" action="/ads/{{ ad.id }}/archive">
+                            <input type="hidden" name="confirm" value="yes">
+                            <button class="menu-action danger-text" type="submit">Удалить</button>
+                          </form>
+                        </div>
+                      </details>
+                    </td>
+                  </tr>
+                {% else %}
+                  <tr><td colspan="6">Объявления пока не добавлены.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+    </main>
+    <script>
+      (() => {
+        document.querySelectorAll("[data-autosubmit]").forEach((form) => {
+          let timer;
+          form.querySelectorAll("input, select").forEach((field) => {
+            const eventName = field.tagName === "SELECT" ? "change" : "input";
+            field.addEventListener(eventName, () => {
+              clearTimeout(timer);
+              timer = setTimeout(() => form.requestSubmit(), 350);
+            });
+          });
+        });
+
+        const escapePreviewHtml = (value) => value.replace(/[&<>"']/g, (character) => ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#039;",
+        }[character]));
+
+        const renderTelegramPreview = (value) => {
+          const escaped = escapePreviewHtml(value.trim() || "Telegram-preview появится после ввода текста.");
+          return escaped
+            .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noreferrer">$1</a>')
+            .replace(/&lt;(b|strong)&gt;([\s\S]*?)&lt;\/(b|strong)&gt;/g, "<b>$2</b>")
+            .replace(/&lt;(i|em)&gt;([\s\S]*?)&lt;\/(i|em)&gt;/g, "<i>$2</i>")
+            .replace(/&lt;u&gt;([\s\S]*?)&lt;\/u&gt;/g, "<u>$1</u>")
+            .replace(/&lt;(s|strike|del)&gt;([\s\S]*?)&lt;\/(s|strike|del)&gt;/g, "<s>$2</s>")
+            .replace(/&lt;code&gt;([\s\S]*?)&lt;\/code&gt;/g, "<code>$1</code>");
+        };
+
+        const renderEmojiPreview = (source, target) => {
+          target.innerHTML = renderTelegramPreview(source.value);
+          if (window.twemoji) {
+            window.twemoji.parse(target, {
+              base: "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/",
+              folder: "svg",
+              ext: ".svg",
+            });
+          }
+        };
+
+        const applyTextFormat = (source, format) => {
+          const start = source.selectionStart;
+          const end = source.selectionEnd;
+          const selected = source.value.slice(start, end) || "текст";
+          const formats = {
+            bold: ["<b>", "</b>"],
+            italic: ["<i>", "</i>"],
+            underline: ["<u>", "</u>"],
+            strike: ["<s>", "</s>"],
+            code: ["<code>", "</code>"],
+          };
+          let prefix;
+          let suffix;
+          if (format === "link") {
+            const url = window.prompt("Вставьте ссылку для выбранного текста", "https://");
+            if (!url || !/^https?:\/\//i.test(url.trim())) return;
+            prefix = "[";
+            suffix = "](" + url.trim() + ")";
+          } else {
+            [prefix, suffix] = formats[format] || [];
+          }
+          if (!prefix || !suffix) return;
+          source.setRangeText(prefix + selected + suffix, start, end, "end");
+          source.focus();
+          source.setSelectionRange(start + prefix.length, start + prefix.length + selected.length);
+          source.dispatchEvent(new Event("input", { bubbles: true }));
+        };
+
+        document.querySelectorAll("[data-text-editor]").forEach((editor) => {
+          const source = editor.querySelector("textarea[data-emoji-source]");
+          if (!source) return;
+          editor.querySelectorAll("[data-text-format]").forEach((button) => {
+            // Keep the textarea selection while the toolbar button receives the pointer event.
+            button.addEventListener("mousedown", (event) => event.preventDefault());
+            button.addEventListener("click", () => applyTextFormat(source, button.dataset.textFormat));
+          });
+        });
+        document.querySelectorAll("[data-emoji-source]").forEach((source) => {
+          const target = document.querySelector('[data-emoji-preview="' + source.dataset.emojiSource + '"]');
+          if (!target) return;
+          renderEmojiPreview(source, target);
+          source.addEventListener("input", () => renderEmojiPreview(source, target));
+        });
+
+        document.querySelectorAll("[data-media-order]").forEach((control) => {
+          const card = control.closest(".attachment-card");
+          const input = card?.querySelector('input[name="media_upload"]');
+          const list = control.querySelector("[data-media-order-list]");
+          if (!input || !list) return;
+          let files = [];
+
+          const syncInput = () => {
+            const transfer = new DataTransfer();
+            files.forEach((file) => transfer.items.add(file));
+            input.files = transfer.files;
+          };
+
+          const render = () => {
+            list.replaceChildren();
+            files.forEach((file, index) => {
+              const item = document.createElement("li");
+              item.className = "media-order-item";
+
+              const number = document.createElement("span");
+              number.className = "media-order-number";
+              number.textContent = String(index + 1);
+
+              const name = document.createElement("span");
+              name.className = "media-order-name";
+              name.textContent = file.name;
+              name.title = file.name;
+
+              const up = document.createElement("button");
+              up.type = "button";
+              up.className = "media-order-button";
+              up.textContent = "↑";
+              up.title = "Поднять выше";
+              up.disabled = index === 0;
+              up.addEventListener("click", () => {
+                [files[index - 1], files[index]] = [files[index], files[index - 1]];
+                syncInput();
+                render();
+              });
+
+              const down = document.createElement("button");
+              down.type = "button";
+              down.className = "media-order-button";
+              down.textContent = "↓";
+              down.title = "Опустить ниже";
+              down.disabled = index === files.length - 1;
+              down.addEventListener("click", () => {
+                [files[index], files[index + 1]] = [files[index + 1], files[index]];
+                syncInput();
+                render();
+              });
+
+              item.append(number, name, up, down);
+              list.append(item);
+            });
+          };
+
+          input.addEventListener("change", () => {
+            files = Array.from(input.files);
+            render();
+          });
+        });
+      })();
+    </script>
+    <script defer src="https://cdn.jsdelivr.net/npm/twemoji@14.0.2/dist/twemoji.min.js" crossorigin="anonymous"></script>
+  </body>
+</html>

@@ -1,0 +1,285 @@
+﻿<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Рекламодатели | TelegramADS CRM</title>
+    <link rel="stylesheet" href="/static/panel.css?v=crm19">
+  </head>
+  <body>
+    <main class="crm-shell">
+      {% include "navigation.html" %}
+      <section class="crm-main">
+
+      <section class="page-header compact-header">
+        <div>
+          <p class="eyebrow">Клиенты рекламы</p>
+          <h1>Рекламодатели</h1>
+          <p class="lead">Рекламодатель — это клиент. К нему привязываются объявления, расписание, публикации и массовое удаление всей его рекламы из Telegram.</p>
+        </div>
+      </section>
+
+      <section class="panel-block notice-block">
+        <h2>Как использовать рекламодателей</h2>
+        <p class="lead">Сначала создайте клиента, затем создайте для него одно или несколько объявлений. В статистике и журнале будет видно, сколько раз публиковалась реклама каждого клиента.</p>
+      </section>
+
+      {% if removed_count is not none %}
+        <section class="panel-block notice-block">
+          <h2>Результат удаления</h2>
+          <p>Удалено сообщений: {{ removed_count }}. Ошибок удаления: {{ failed_count or 0 }}.</p>
+          {% if failed_count and failed_count != "0" %}
+            <p class="form-error">Часть сообщений не удалена. Telegram не разрешает боту удалять сообщения старше 48 часов; их нужно удалить вручную администратором чата.</p>
+          {% endif %}
+        </section>
+      {% endif %}
+
+      <section class="panel-block">
+        <div class="block-head">
+          <div>
+            <p class="eyebrow">Список клиентов</p>
+            <h2>Настроенные рекламодатели</h2>
+          </div>
+          <details class="edit-details create-details">
+            <summary class="primary-link">Создать рекламодателя</summary>
+            <form class="panel-form edit-form advertiser-form" method="post" action="/advertisers">
+              <button class="modal-close" type="button" onclick="this.closest('details').removeAttribute('open')" aria-label="Закрыть">×</button>
+              <div class="full-field">
+                <p class="eyebrow">Новый клиент</p>
+                <h2>Добавить рекламодателя</h2>
+                <p class="lead">Рекламодатель — это клиент, к которому будут привязаны объявления, публикации, статистика и удаление всей его рекламы из Telegram.</p>
+              </div>
+              <label>
+                Название
+                <input name="name" required placeholder="Трансфер 24/7">
+              </label>
+              <label>
+                Telegram
+                <input name="telegram_username" placeholder="transfer_mersin">
+              </label>
+              <label>
+                Телефон
+                <input name="phone" placeholder="+90 ...">
+              </label>
+              <label>
+                Почта
+                <input name="email" placeholder="client@example.com">
+              </label>
+              <label class="wide-field">
+                Комментарий
+                <input name="comment" placeholder="Внутренняя заметка">
+              </label>
+              <label>
+                Реклама до
+                <input name="advertising_end_date" type="date">
+                <span class="form-help">Последний день публикации. Пусто — без ограничения.</span>
+              </label>
+              <div class="full-field modal-actions">
+                <button type="submit">Создать рекламодателя</button>
+                <button class="ghost-button" type="button" onclick="this.closest('details').removeAttribute('open')">Отмена</button>
+              </div>
+            </form>
+          </details>
+        </div>
+        <div class="panel-form filter-form">
+          <label>
+            Поиск
+            <input name="q" value="{{ search_query }}" placeholder="Название, Telegram, телефон, почта" data-live-search="advertisers">
+          </label>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table advertisers-table">
+            <colgroup>
+              <col class="table-number-column">
+              <col>
+              <col>
+              <col>
+              <col>
+              <col>
+              <col>
+              <col>
+              <col class="table-actions-column">
+            </colgroup>
+            <thead>
+              <tr>
+                <th>№</th>
+                <th>Название</th>
+                <th>Telegram</th>
+                <th>Телефон</th>
+                <th>Почта</th>
+                <th>Комментарий</th>
+                <th>Реклама до</th>
+                <th>Статус</th>
+                <th>Действия</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for advertiser in advertisers %}
+                <tr data-live-row="advertisers">
+                  <td data-label="№">{{ loop.index }}</td>
+                  <td data-label="Название">{{ advertiser.name }}</td>
+                  <td data-label="Telegram">{{ advertiser.telegram_username or "-" }}</td>
+                  <td data-label="Телефон">{{ advertiser.phone or "-" }}</td>
+                  <td data-label="Почта">{{ advertiser.email or "-" }}</td>
+                  <td data-label="Комментарий"><span class="cell-preview">{{ advertiser.comment or "-" }}</span></td>
+                  <td data-label="Реклама до">{{ advertiser.advertising_end_date.strftime("%d.%m.%Y") if advertiser.advertising_end_date else "Без ограничения" }}</td>
+                  <td data-label="Статус"><span class="status-pill {{ 'status-scheduled' if advertiser.is_active else 'status-paused' }}">{{ "Активен" if advertiser.is_active else "Отключен" }}</span></td>
+                  <td data-label="Действия" class="actions-cell">
+                    <details class="row-menu">
+                      <summary aria-label="Действия рекламодателя">⋯</summary>
+                      <div class="row-menu-panel">
+                        <form method="post" action="/advertisers/{{ advertiser.id }}/toggle">
+                          <input type="hidden" name="is_active" value="{{ 'false' if advertiser.is_active else 'true' }}">
+                          <input type="hidden" name="confirm" value="yes">
+                          <button class="menu-action" type="submit">
+                            {{ "Отключить" if advertiser.is_active else "Включить" }}
+                          </button>
+                        </form>
+                        <details class="edit-details menu-details">
+                          <summary>Редактировать</summary>
+                          <form class="panel-form edit-form" method="post" action="/advertisers/{{ advertiser.id }}/update">
+                            <button class="modal-close" type="button" onclick="this.closest('details').removeAttribute('open')" aria-label="Закрыть">×</button>
+                            <input type="hidden" name="confirm" value="yes">
+                            <label>
+                              Название
+                              <input name="name" value="{{ advertiser.name }}" required>
+                            </label>
+                            <label>
+                              Telegram
+                              <input name="telegram_username" value="{{ advertiser.telegram_username or '' }}">
+                            </label>
+                            <label>
+                              Телефон
+                              <input name="phone" value="{{ advertiser.phone or '' }}">
+                            </label>
+                            <label>
+                              Почта
+                              <input name="email" value="{{ advertiser.email or '' }}">
+                            </label>
+                            <label class="full-field">
+                              Комментарий
+                              <input name="comment" value="{{ advertiser.comment or '' }}">
+                            </label>
+                            <label>
+                              Реклама до
+                              <input name="advertising_end_date" type="date" value="{{ advertiser.advertising_end_date.isoformat() if advertiser.advertising_end_date else '' }}">
+                              <span class="form-help">Последний день публикации. Пусто — без ограничения.</span>
+                            </label>
+                            <div class="full-field modal-actions">
+                              <button type="submit">Сохранить рекламодателя</button>
+                              <button class="ghost-button" type="button" onclick="this.closest('details').removeAttribute('open')">Отмена</button>
+                            </div>
+                          </form>
+                        </details>
+                        <details class="edit-details menu-details">
+                          <summary>Удалить рекламу из Telegram</summary>
+                          <form class="panel-form edit-form" method="post" action="/advertisers/{{ advertiser.id }}/remove-messages">
+                            <button class="modal-close" type="button" onclick="this.closest('details').removeAttribute('open')" aria-label="Закрыть">×</button>
+                            <input type="hidden" name="confirm" value="yes">
+                            <label>
+                              Где удалять
+                              <select name="chat_id">
+                                <option value="">Все чаты</option>
+                                {% for chat in chats %}
+                                  <option value="{{ chat.id }}">{{ chat.title }}</option>
+                                {% endfor %}
+                              </select>
+                            </label>
+                            <p class="full-field muted-small">
+                              Удаляет уже опубликованные сообщения этого рекламодателя из Telegram и помечает их в журнале как удалённые. Объявления и расписание останутся в CRM: при продлении их можно включить или запланировать заново.
+                              Telegram разрешает боту удалять только сообщения, опубликованные менее 48 часов назад.
+                            </p>
+                            <div class="full-field modal-actions">
+                              <button type="submit">Удалить сообщения</button>
+                              <button class="ghost-button" type="button" onclick="this.closest('details').removeAttribute('open')">Отмена</button>
+                            </div>
+                          </form>
+                        </details>
+                        <details class="edit-details danger-details menu-details">
+                          <summary>Удалить из CRM</summary>
+                          <form class="panel-form edit-form" method="post" action="/advertisers/{{ advertiser.id }}/delete">
+                            <button class="modal-close" type="button" onclick="this.closest('details').removeAttribute('open')" aria-label="Закрыть">×</button>
+                            <input type="hidden" name="confirm" value="yes">
+                            <p class="full-field muted-small">
+                              Удаляет рекламодателя, его объявления, расписание и журнал из CRM. Уже опубликованные сообщения в Telegram не удаляются этой кнопкой.
+                            </p>
+                            <div class="full-field modal-actions">
+                              <button class="danger-action-button" type="submit">Удалить рекламодателя</button>
+                              <button class="ghost-button" type="button" onclick="this.closest('details').removeAttribute('open')">Отмена</button>
+                            </div>
+                          </form>
+                        </details>
+                      </div>
+                    </details>
+                  </td>
+                </tr>
+              {% else %}
+                <tr>
+                  <td colspan="9">Рекламодатели пока не добавлены.</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+      </section>
+    </main>
+    <script>
+      (() => {
+        const positionRowMenu = (details) => {
+          const summary = details.querySelector(":scope > summary");
+          const panel = details.querySelector(".row-menu-panel");
+          if (!summary || !panel) return;
+          const summaryRect = summary.getBoundingClientRect();
+          const panelWidth = panel.offsetWidth || 240;
+          const panelHeight = panel.offsetHeight || 180;
+          const gap = 8;
+          const margin = 12;
+          const left = Math.min(
+            window.innerWidth - panelWidth - margin,
+            Math.max(margin, summaryRect.right - panelWidth),
+          );
+          let top = summaryRect.bottom + gap;
+          if (top + panelHeight > window.innerHeight - margin) {
+            top = Math.max(margin, summaryRect.top - panelHeight - gap);
+          }
+          panel.style.setProperty("--row-menu-left", `${left}px`);
+          panel.style.setProperty("--row-menu-top", `${top}px`);
+        };
+
+        document.querySelectorAll(".row-menu").forEach((details) => {
+          details.addEventListener("toggle", () => {
+            if (!details.open) return;
+            document.querySelectorAll(".row-menu[open]").forEach((other) => {
+              if (other !== details) other.removeAttribute("open");
+            });
+            positionRowMenu(details);
+          });
+        });
+
+        window.addEventListener("resize", () => {
+          document.querySelectorAll(".row-menu[open]").forEach(positionRowMenu);
+        });
+
+        document.addEventListener("click", (event) => {
+          document.querySelectorAll(".row-menu[open]").forEach((details) => {
+            if (!details.contains(event.target)) {
+              details.removeAttribute("open");
+            }
+          });
+        });
+
+        document.querySelectorAll("[data-live-search]").forEach((input) => {
+          const target = input.dataset.liveSearch;
+          const rows = Array.from(document.querySelectorAll(`[data-live-row="${target}"]`));
+          input.addEventListener("input", () => {
+            const query = input.value.trim().toLowerCase();
+            rows.forEach((row) => {
+              row.hidden = query.length > 0 && !row.textContent.toLowerCase().includes(query);
+            });
+          });
+        });
+      })();
+    </script>
+  </body>
+</html>

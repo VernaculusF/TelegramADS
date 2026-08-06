@@ -1,0 +1,171 @@
+﻿<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Настройки | TelegramADS CRM</title>
+    <link rel="stylesheet" href="/static/panel.css?v=crm15">
+  </head>
+  <body>
+    <main class="crm-shell">
+      {% include "navigation.html" %}
+
+      <section class="crm-main">
+        <section class="page-header compact-header">
+          <div>
+            <p class="eyebrow">Параметры системы</p>
+            <h1>Настройки</h1>
+            <p class="lead">Здесь меняются только общие правила работы планировщика. Частота, срок и закрепление настраиваются у карточек расписания.</p>
+          </div>
+        </section>
+
+        <section class="settings-board">
+          <form class="setting-card friendly-setting" method="post" action="/settings">
+            <input name="key" value="bot_token_override" type="hidden">
+            <div>
+              <p class="eyebrow">Telegram-бот</p>
+              <h2>Токен BotFather</h2>
+              <p>Токен используется для подключения Telegram-бота к публикациям. Сохранённый токен скрывается и не показывается в панели.</p>
+              <p class="form-help">
+                Статус: {% if bot_token_configured %}токен задан{% else %}токен не задан{% endif %}.
+                После смены токена нужно перезапустить процесс бота на сервере.
+              </p>
+            </div>
+            <label>
+              Новый токен
+              <input name="value" type="password" autocomplete="off" placeholder="1234567890:AA...">
+            </label>
+            <input name="description" value="Telegram BotFather token." type="hidden">
+            <button type="submit">Сохранить токен</button>
+          </form>
+
+          <section class="setting-card friendly-setting">
+            <div>
+              <p class="eyebrow">Аккаунт администратора</p>
+              <h2>Авторизация Telegram</h2>
+              {% if not telegram_authorization_configured %}
+                <p>На сервере не настроены Telegram API ID и API Hash.</p>
+              {% elif telegram_authorization_status == "authorized" %}
+                <p>Аккаунт {{ telegram_authorization_account }} подключён. Его MTProto-сессия готова для удаления старых сообщений.</p>
+                <form method="post" action="/settings/telegram-authorization/disconnect">
+                  <input type="hidden" name="confirm" value="yes">
+                  <button class="danger-action-button" type="submit">Отключить аккаунт</button>
+                </form>
+              {% elif telegram_authorization_status == "waiting_for_scan" and telegram_authorization_qr %}
+                <p>Откройте Telegram → Настройки → Устройства → Подключить устройство и отсканируйте QR-код.</p>
+                <img src="{{ telegram_authorization_qr }}" alt="QR-код авторизации Telegram" width="260" height="260">
+                <p class="form-help">QR-код действует ограниченное время. Если Telegram сообщает Token expired, сразу обновите его.</p>
+                <form method="post" action="/settings/telegram-authorization/start">
+                  <button type="submit">Обновить QR-код</button>
+                </form>
+              {% elif telegram_authorization_status == "password_required" %}
+                <p>Для аккаунта включён облачный пароль Telegram. Введите его для завершения подключения.</p>
+                <form method="post" action="/settings/telegram-authorization/password">
+                  <label>Облачный пароль<input type="password" name="password" autocomplete="current-password" required></label>
+                  <button type="submit">Завершить подключение</button>
+                </form>
+              {% else %}
+                <p>Подключите аккаунт, который является администратором рабочих Telegram-чатов.</p>
+                {% if telegram_authorization_error %}<p class="form-error">{{ telegram_authorization_error }}</p>{% endif %}
+                <form method="post" action="/settings/telegram-authorization/start">
+                  <button type="submit">Получить QR-код</button>
+                </form>
+              {% endif %}
+            </div>
+          </section>
+
+          {% for setting in default_settings if setting.key != "advertiser_weekly_limit" %}
+            <form class="setting-card friendly-setting" method="post" action="/settings">
+              <input name="key" value="{{ setting.key }}" type="hidden">
+
+              {% if setting.key == "default_timezone" %}
+                <div>
+                  <p class="eyebrow">Время публикаций</p>
+                  <h2>Часовой пояс</h2>
+                  <p>Выберите часовой пояс из полного списка. В расписании он будет показан с UTC-смещением.</p>
+                </div>
+                <label>
+                  Часовой пояс
+                  <select name="value" required>
+                    {% for zone in timezone_options %}
+                      <option value="{{ zone.name }}" {% if setting.value == zone.name %}selected{% endif %}>{{ zone.label }}</option>
+                    {% endfor %}
+                  </select>
+                </label>
+                <input name="description" value="Часовой пояс для планирования публикаций." type="hidden">
+              {% elif setting.key == "scheduler_poll_seconds" %}
+                <div>
+                  <p class="eyebrow">Планировщик</p>
+                  <h2>Проверка расписания</h2>
+                  <p>Как часто бот проверяет, не пора ли публиковать запланированные объявления.</p>
+                </div>
+                <label>
+                  Интервал проверки, секунд
+                  <input name="value" value="{{ setting.value }}" type="number" min="10" step="5" required>
+                </label>
+                <input name="description" value="Интервал проверки расписания в секундах." type="hidden">
+              {% elif setting.key == "minimum_interval_minutes" %}
+                <div>
+                  <p class="eyebrow">Защита от пересечений</p>
+                  <h2>Пауза между публикациями</h2>
+                  <p>Минимальная пауза между двумя рекламными постами в одном чате.</p>
+                </div>
+                <label>
+                  Минимальная пауза, минут
+                  <input name="value" value="{{ setting.value }}" type="number" min="0" step="1" required>
+                </label>
+                <input name="description" value="Минимальное время между публикациями в одном чате." type="hidden">
+              {% elif setting.key == "schedule_max_retry_count" %}
+                <div>
+                  <p class="eyebrow">Ошибки Telegram</p>
+                  <h2>Повторы отправки</h2>
+                  <p>Сколько раз бот попробует отправить публикацию повторно, если Telegram вернул ошибку.</p>
+                </div>
+                <label>
+                  Количество повторов
+                  <input name="value" value="{{ setting.value }}" type="number" min="0" max="10" required>
+                </label>
+                <input name="description" value="Сколько раз повторять публикацию после ошибки." type="hidden">
+              {% else %}
+                <div>
+                  <p class="eyebrow">Дополнительно</p>
+                  <h2>{{ setting.key }}</h2>
+                  <p>Служебная настройка проекта.</p>
+                </div>
+                <label>
+                  Значение
+                  <input name="value" value="{{ setting.value }}" required>
+                </label>
+                <input name="description" value="{{ setting.description }}" type="hidden">
+              {% endif %}
+
+              <button type="submit">Сохранить</button>
+            </form>
+          {% endfor %}
+        </section>
+
+        <section class="panel-block">
+          <div class="block-head">
+            <div>
+              <p class="eyebrow">Текущие значения</p>
+              <h2>Что уже сохранено</h2>
+            </div>
+          </div>
+          <div class="compact-list">
+            {% for setting in settings if setting.key not in ["advertiser_weekly_limit", "bot_token_override"] %}
+              <div class="compact-row">
+                <strong>
+                  {% if setting.key == "default_timezone" %}Часовой пояс{% elif setting.key == "scheduler_poll_seconds" %}Проверка расписания{% elif setting.key == "minimum_interval_minutes" %}Пауза между публикациями{% elif setting.key == "schedule_max_retry_count" %}Повторы после ошибки{% else %}{{ setting.key }}{% endif %}
+                </strong>
+                <span>{{ setting.value }}</span>
+                <span>{{ setting.description or "Описание не задано" }}</span>
+              </div>
+            {% else %}
+              <p class="empty-state">Сохранённых настроек пока нет.</p>
+            {% endfor %}
+          </div>
+        </section>
+      </section>
+    </main>
+  </body>
+</html>

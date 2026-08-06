@@ -1,0 +1,47 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "telegram-ads"
+version = "0.1.0"
+description = "Telegram advertising automation platform with bot, scheduler, and web panel."
+readme = "README.md"
+requires-python = ">=3.11"
+authors = [
+  { name = "VernaculusF" }
+]
+dependencies = [
+  "aiogram",
+  "fastapi",
+  "jinja2",
+  "sqlalchemy",
+  "alembic",
+  "apscheduler",
+  "asyncpg",
+  "aiosqlite",
+  "pydantic-settings",
+  "python-multipart",
+  "qrcode[pil]",
+  "telethon",
+  "uvicorn[standard]",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest",
+  "pytest-asyncio",
+  "httpx",
+  "ruff",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/telegram_ads"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Ошибка | TelegramADS CRM</title>
+    <link rel="stylesheet" href="/static/panel.css?v=crm15">
+  </head>
+  <body>
+    <main class="crm-shell">
+      {% include "navigation.html" %}
+      <section class="crm-main">
+        <section class="page-header compact-header">
+          <div>
+            <p class="eyebrow">Проверка данных</p>
+            <h1>Не удалось сохранить</h1>
+            <p class="lead">Панель остановила действие, потому что одно из полей заполнено неверно.</p>
+          </div>
+          <a class="primary-link" href="{{ back_url }}">Вернуться назад</a>
+        </section>
+
+        <section class="panel-block error-panel">
+          <p class="eyebrow">Ошибка {{ status_code }}</p>
+          <h2>{{ error_message }}</h2>
+          <p class="lead">Исправьте поле и повторите сохранение. Если ошибка непонятна, проверьте формат даты, чисел, координат и обязательных полей.</p>
+        </section>
+      </section>
+    </main>
+  </body>
+</html>
